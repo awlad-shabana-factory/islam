@@ -1,20 +1,24 @@
 /* نور — الأذان: تشغيل تلقائي، اختيار المؤذن، تكبيرات، تنبيه قبل الصلاة */
 const ADHAN_VOICES = {
-  v1: { name: 'أذان ١ — تسجيل حر (CC0)', file: 'audio/adhan/adhan-1.mp3' },
-  v2: { name: 'أذان ٢ — تسجيل حر (CC0)', file: 'audio/adhan/adhan-2.mp3' },
-  v3: { name: 'أذان الحصري', file: 'audio/adhan/adhan-husary.mp3' },
-  v4: { name: 'أذان المنشاوي', file: 'audio/adhan/adhan-minshawi.mp3' },
+  husary:     { name: 'أذان الحصري', file: 'audio/adhan/adhan-husary.mp3' },
+  minshawi:   { name: 'أذان المنشاوي', file: 'audio/adhan/adhan-minshawi.mp3' },
+  alafasy:    { name: 'أذان العفاسي', file: 'audio/adhan/adhan-alafasy.mp3' },
+  abdulbasit: { name: 'أذان عبد الباسط عبد الصمد', file: 'audio/adhan/adhan-abdulbasit.mp3' },
+  refaat:     { name: 'أذان محمد رفعت', file: 'audio/adhan/adhan-refaat.mp3' },
+  fashni:     { name: 'أذان طه الفشني', file: 'audio/adhan/adhan-fashni.mp3' },
+  mulla:      { name: 'أذان علي أحمد ملا', file: 'audio/adhan/adhan-mulla.mp3' },
 };
 const TAKBIR_FILE = 'audio/adhan/takbir.mp3';
 const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function adhanCfg() {
   if (!App.settings.adhan) {
-    App.settings.adhan = { on: true, voice: 'v1', per: { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' }, volume: 0.85, preAlert: false, fajrPhrase: true };
+    App.settings.adhan = { on: true, voice: 'alafasy', per: { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' }, volume: 0.85, preAlert: false, fajrPhrase: true };
   }
   const a = App.settings.adhan;
   if (!a.per) a.per = { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' };
   PRAYER_KEYS.forEach(k => { if (!a.per[k]) a.per[k] = 'full'; });
+  if (!ADHAN_VOICES[a.voice]) a.voice = 'alafasy';
   return a;
 }
 
@@ -47,7 +51,7 @@ function stopAdhan() {
 
 function playAdhan(mode, label) {
   const cfg = adhanCfg();
-  const src = mode === 'takbir' ? TAKBIR_FILE : (ADHAN_VOICES[cfg.voice] || ADHAN_VOICES.v1).file;
+  const src = mode === 'takbir' ? TAKBIR_FILE : (ADHAN_VOICES[cfg.voice] || ADHAN_VOICES.alafasy).file;
   adhanAudio.src = src;
   adhanAudio.volume = Math.max(0, Math.min(1, cfg.volume));
   adhanAudio.muted = false;
@@ -151,13 +155,23 @@ route('/adhan', async (view) => {
     </div>
 
     <div class="src-line">
-      التسجيلات من ويكيميديا كومنز ومتاحة للاستخدام الحر:<br>
-      • أذان ١: «Beautiful adhan» — رفعه Adam-synagda — رخصة CC0 1.0 (ملكية عامة).<br>
-      • أذان ٢: «The Adhan — Muslim Call to Prayer» — رفعه Atcovi — رخصة CC0 1.0.<br>
-      • التكبيرات: مقتطف من تسجيل الأذان الأول (CC0).<br>
-      • أذان الحصري: «أذان» بصوت الشيخ محمود خليل الحصري، من مجموعة تسجيلات الشيخ على أرشيف الإنترنت (item 123-128_202509).<br>
-      • أذان المنشاوي: «أذان الشيخ محمد صديق المنشاوي من المسجد الأموي بدمشق» على أرشيف الإنترنت (item Athanlelmenshawy).<br>
-      تسجيلات الحصري والمنشاوي دي تسجيلات تاريخية متاحة علنًا على أرشيف الإنترنت، والحقوق مش موثّقة رسميًا (مفيش رخصة مكتوبة على الملفين)، وبيتم استخدامها هنا للاستخدام الشخصي. الملفات اتحوّلت MP3 أحادي ٩٦ كيلوبت واتشالت منها السكتات الزايدة، والمحتوى نفسه ما اتغيّرش.
+      مصادر كل أذان (الرابط جوه التطبيق):<br>
+      • أذان الحصري — الشيخ محمود خليل الحصري — أرشيف الإنترنت:
+        <a href="https://archive.org/details/123-128_202509" target="_blank" rel="noopener">archive.org/details/123-128_202509</a><br>
+      • أذان المنشاوي — الشيخ محمد صديق المنشاوي — أرشيف الإنترنت:
+        <a href="https://archive.org/details/Athanlelmenshawy" target="_blank" rel="noopener">archive.org/details/Athanlelmenshawy</a><br>
+      • أذان العفاسي — الشيخ مشاري راشد العفاسي — مكتبة إسلام ويب الصوتية:
+        <a href="https://audio.islamweb.net/audio/info/206930" target="_blank" rel="noopener">audio.islamweb.net/audio/info/206930</a><br>
+      • أذان عبد الباسط عبد الصمد — شبكة الشفاء الإسلامية:
+        <a href="https://www.ashefaa.com/play-14329.html" target="_blank" rel="noopener">ashefaa.com/play-14329.html</a><br>
+      • أذان محمد رفعت (أذان القاهرة) — شبكة الشفاء الإسلامية:
+        <a href="https://www.ashefaa.com/play-14332.html" target="_blank" rel="noopener">ashefaa.com/play-14332.html</a><br>
+      • أذان طه الفشني — تسجيل مرفوع على ساوند كلاود:
+        <a href="https://soundcloud.com/shsamirmostafa/azan_fashne" target="_blank" rel="noopener">soundcloud.com/shsamirmostafa/azan_fashne</a><br>
+      • أذان علي أحمد ملا (مكة المكرمة) — شبكة الشفاء الإسلامية:
+        <a href="https://www.ashefaa.com/play-14375.html" target="_blank" rel="noopener">ashefaa.com/play-14375.html</a><br>
+      • التكبيرات: مقتطف من أول أذان العفاسي.<br>
+      كل التسجيلات دي تسجيلات متاحة علنًا على النت، بس الحقوق مش موثّقة رسميًا (مفيش رخصة مكتوبة على أي ملف منهم)، وبتستخدم هنا للاستخدام الشخصي. الملفات اتحوّلت MP3 أحادي ٦٤ كيلوبت واتوحّد مستوى صوتها، والمحتوى نفسه ما اتغيّرش.
     </div>
     <div class="note">التشغيل التلقائي بيشتغل والتطبيق مفتوح أو في الخلفية القريبة. لو التطبيق مقفول تمامًا، الأندرويد بيوقف الصوت — ده قيد المتصفحات، والحل الكامل محتاج إشعار نظام + سيرفر.</div>`;
 
