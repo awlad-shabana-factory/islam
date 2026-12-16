@@ -52,6 +52,8 @@ function playAdhan(mode, label) {
   const p = adhanAudio.play();
   if (p && p.catch) p.catch(() => {
     // المتصفح منع التشغيل التلقائي — نظهر شريط فيه زرار تشغيل بلمسة واحدة
+    const old = document.getElementById('adhan-now');
+    if (old) old.remove();
     showAdhanBar(label || 'الأذان', true);
   });
   adhanPlaying = true;
