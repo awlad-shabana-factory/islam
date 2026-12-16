@@ -1,5 +1,5 @@
 /* نور — service worker */
-const CORE = 'nour-core-v4';
+const CORE = 'nour-core-v5';
 const AUDIO = 'nour-audio';
 const CORE_FILES = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.svg',
@@ -23,7 +23,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CORE && k !== AUDIO && k !== 'nour-seerah').map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== CORE && k !== AUDIO).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // audio: network first, then cache
+  // الصوت: من الكاش الأول، وإلا نجيب ونحفظ
   if (/\.mp3($|\?)/.test(url.pathname)) {
     e.respondWith((async () => {
       const c = await caches.open(AUDIO);
@@ -43,31 +43,43 @@ self.addEventListener('fetch', (e) => {
         const res = await fetch(req);
         if (res.ok) c.put(req, res.clone());
         return res;
+      } catch (err) { return new Response('', { status: 504 }); }
+    })());
+    return;
+  }
+
+  if (url.origin !== location.origin) return;
+
+  // الصفحة والسكربتات والستايل: من الشبكة الأول عشان التحديثات توصل، وبعدين الكاش
+  const isShell = req.mode === 'navigate' || /\.(html|js|css)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isShell) {
+    e.respondWith((async () => {
+      const c = await caches.open(CORE);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) c.put(req, res.clone());
+        return res;
       } catch (err) {
-        return new Response('', { status: 504 });
+        const hit = await c.match(req, { ignoreSearch: true }) || await c.match('index.html');
+        return hit || new Response('أوفلاين', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
     })());
     return;
   }
 
-  // same-origin: cache first, then network (and cache it)
-  if (url.origin === location.origin) {
-    e.respondWith((async () => {
-      const c = await caches.open(CORE);
-      const hit = await c.match(req, { ignoreSearch: true });
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res.ok && (url.pathname.includes('/data/') || /\.(css|js|woff2|svg|html)$/.test(url.pathname) || url.pathname.endsWith('/'))) {
-          c.put(req, res.clone());
-        }
-        return res;
-      } catch (err) {
-        const fallback = await c.match('index.html');
-        return fallback || new Response('أوفلاين', { status: 503 });
-      }
-    })());
-  }
+  // البيانات والخطوط والأيقونات: من الكاش الأول
+  e.respondWith((async () => {
+    const c = await caches.open(CORE);
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok) c.put(req, res.clone());
+      return res;
+    } catch (err) {
+      return new Response('أوفلاين', { status: 503 });
+    }
+  })());
 });
 
 self.addEventListener('notificationclick', (e) => {
