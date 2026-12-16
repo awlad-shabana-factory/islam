@@ -1,0 +1,76 @@
+/* نور — service worker */
+const CORE = 'nour-core-v1';
+const AUDIO = 'nour-audio';
+const CORE_FILES = [
+  './', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.svg',
+  'vendor/adhan.min.js', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2',
+  'js/core.js', 'js/quran.js', 'js/adhkar.js', 'js/prayer.js', 'js/library.js', 'js/search.js', 'js/main.js',
+  'data/quran.json', 'data/meta.json', 'data/adhkar.json', 'data/names.json', 'data/duas.json',
+  'data/hadith/riyad.json', 'data/hadith/nawawi.json', 'data/hadith/qudsi.json',
+  'data/fiqh.json', 'data/stories/prophets.json', 'data/stories/sahaba.json', 'data/stories/quran.json',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CORE);
+    for (const f of CORE_FILES) {
+      try { await c.add(new Request(f, { cache: 'reload' })); } catch (err) {}
+    }
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CORE && k !== AUDIO && k !== 'nour-seerah').map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // audio: network first, then cache
+  if (/\.mp3($|\?)/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(AUDIO);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok) c.put(req, res.clone());
+        return res;
+      } catch (err) {
+        return new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
+
+  // same-origin: cache first, then network (and cache it)
+  if (url.origin === location.origin) {
+    e.respondWith((async () => {
+      const c = await caches.open(CORE);
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok && (url.pathname.includes('/data/') || /\.(css|js|woff2|svg|html)$/.test(url.pathname) || url.pathname.endsWith('/'))) {
+          c.put(req, res.clone());
+        }
+        return res;
+      } catch (err) {
+        const fallback = await c.match('index.html');
+        return fallback || new Response('أوفلاين', { status: 503 });
+      }
+    })());
+  }
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(clients.openWindow('./'));
+});

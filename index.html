@@ -1,2 +1,46 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نور</title></head>
-<body><h1>نور</h1></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>نور — تطبيق إسلامي شامل</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <button class="iconbtn" id="btn-back" hidden>›</button>
+    <div>
+      <h1 id="page-title">نور</h1>
+      <div class="sub" id="page-sub">تطبيق إسلامي شامل</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="btn-theme" title="الوضع الليلي">🌙</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabbar">
+  <button data-go="#/" class="on"><span class="i">🏠</span>الرئيسية</button>
+  <button data-go="#/quran"><span class="i">📖</span>القرآن</button>
+  <button data-go="#/adhkar"><span class="i">📿</span>الأذكار</button>
+  <button data-go="#/prayer"><span class="i">🕌</span>المواقيت</button>
+  <button data-go="#/more"><span class="i">☰</span>المزيد</button>
+</nav>
+
+<div id="toast"></div>
+<script src="vendor/adhan.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/quran.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/prayer.js"></script>
+<script src="js/library.js"></script>
+<script src="js/search.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

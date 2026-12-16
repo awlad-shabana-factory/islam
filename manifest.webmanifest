@@ -1,0 +1,19 @@
+{
+  "name": "نور — تطبيق إسلامي شامل",
+  "short_name": "نور",
+  "description": "قرآن كامل بالتفسير والصوت، أذكار، مواقيت الصلاة، القبلة، تسبيح، أسماء الله الحسنى، أدعية، أحاديث، سيرة، قصص وأحكام — بدون إعلانات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ec",
+  "theme_color": "#0f5132",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
