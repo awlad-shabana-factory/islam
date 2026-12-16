@@ -145,3 +145,14 @@ nav.tabbar button.on{color:var(--primary);font-weight:700}
   padding:10px 16px;border-radius:12px;font-size:.85rem;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(min-width:640px){ .grid{grid-template-columns:repeat(3,1fr)} }
+
+/* kids hadith cards */
+.kidcard{border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.khead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ktag{font-size:.72rem;border-radius:999px;padding:3px 10px;font-weight:700}
+.ksnd{background:transparent;border:1px solid currentColor;border-radius:999px;padding:3px 10px;font-size:.75rem;cursor:pointer}
+.ktxt{font-size:1.18rem;line-height:2.1;font-weight:700;text-align:center;margin:6px 0 10px}
+.kexp{font-size:.92rem;line-height:1.9;color:var(--text);background:rgba(255,255,255,.55);border-radius:12px;padding:9px 11px;margin-bottom:8px}
+html[data-theme="dark"] .kexp{background:rgba(0,0,0,.22)}
+.kact{font-size:.88rem;font-weight:700;border-radius:12px;padding:8px 11px;margin-bottom:8px}
+.kfoot{font-size:.72rem;color:var(--muted)}

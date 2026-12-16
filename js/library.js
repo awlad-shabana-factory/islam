@@ -5,6 +5,7 @@ route('/hadith', async (view) => {
     <div class="tile" onclick="location.hash='#/hadith/riyad'"><div class="em">📚</div><div class="lbl">رياض الصالحين</div><div class="hint">١٨٩٦ حديث بأبواب</div></div>
     <div class="tile" onclick="location.hash='#/hadith/nawawi'"><div class="em">🌟</div><div class="lbl">الأربعون النووية</div><div class="hint">٤٢ حديث</div></div>
     <div class="tile" onclick="location.hash='#/hadith/qudsi'"><div class="em">🕊️</div><div class="lbl">الأربعون القدسية</div><div class="hint">٤٠ حديث</div></div>
+    <div class="tile" onclick="location.hash='#/hadith/kids'"><div class="em">🧒</div><div class="lbl">أحاديث للأطفال</div><div class="hint">٢٩ حديث قصير</div></div>
     <div class="tile" onclick="location.hash='#/search?t=hadith'"><div class="em">🔍</div><div class="lbl">بحث</div><div class="hint">في الأحاديث</div></div>
   </div>
   <div class="src-line">النصوص منسوخة آليًا من قاعدة بيانات sunnah.com (مجموعة Open Hadith Data). المرجع مكتوب مع كل حديث، والدرجة بتظهر للأحاديث اللي في الصحيحين.</div>`;
