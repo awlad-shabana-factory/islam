@@ -120,7 +120,7 @@ async function render() {
   }
   document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.go === '#' + path || (b.dataset.go === '#/' && path === '/')));
   const back = document.getElementById('btn-back');
-  back.hidden = (path === '/' || path === '/more');
+  if (back) back.hidden = (path === '/' || path === '/more');
   window.scrollTo(0, 0);
   if (!matched) { view.innerHTML = '<div class="empty">الصفحة مش موجودة</div>'; return; }
   try {
@@ -133,8 +133,8 @@ async function render() {
 }
 
 function setTitle(t, s) {
-  document.getElementById('page-title').textContent = t;
-  document.getElementById('page-sub').textContent = s || '';
+  const a = document.getElementById('page-title'); if (a) a.textContent = t;
+  const b = document.getElementById('page-sub'); if (b) b.textContent = s || '';
 }
 
 function backBar() {

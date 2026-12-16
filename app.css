@@ -96,7 +96,7 @@ main{padding:14px 14px 24px;max-width:720px;margin:0 auto}
 .dhikr .bar{display:flex;align-items:center;gap:10px;margin-top:10px}
 .cbtn{flex:1;background:var(--primary);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:700;cursor:pointer}
 .cbtn.done{background:var(--gold);color:#2b2200}
-.ccount{font-size:.8rem;color:var(--muted)}
+.ccount{font-size:1rem;font-weight:700;color:var(--text);min-width:56px;text-align:center}
 
 /* prayer table */
 .pt{display:flex;flex-direction:column;gap:6px}

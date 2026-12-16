@@ -1,5 +1,5 @@
 /* نور — service worker */
-const CORE = 'nour-core-v2';
+const CORE = 'nour-core-v3';
 const AUDIO = 'nour-audio';
 const CORE_FILES = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.svg',
