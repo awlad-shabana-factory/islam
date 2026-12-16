@@ -36,7 +36,7 @@ route('/hadith/riyad/:b', async (view, b) => {
     }
     return head + `<div class="dhikr">
       <div class="txt" style="font-size:1.02rem">${esc(h.t)}</div>
-      <div class="foot">📎 ${esc(h.r || '—')}${h.g ? ' — ' + esc(h.g) : ''}</div>
+      <div class="foot">📎 ${h.r ? 'رواه ' + esc(h.r) : '—'}${h.g ? ' · ' + esc(h.g) : ''}</div>
     </div>`;
   }).join('');
 });
@@ -49,7 +49,7 @@ async function flatHadith(file, title) {
   $('#hs', view).innerHTML = d.hadiths.map(h => `<div class="dhikr">
       <div class="txth" style="font-size:.8rem;color:var(--muted);margin-bottom:6px">الحديث ${ar(h.n)}</div>
       <div class="txt" style="font-size:1.02rem">${esc(h.t)}</div>
-      <div class="foot">📎 ${esc(h.r || '—')}${h.g ? ' — ' + esc(h.g) : ''}</div>
+      <div class="foot">📎 ${h.r ? 'رواه ' + esc(h.r) : '—'}${h.g ? ' · ' + esc(h.g) : ''}</div>
     </div>`).join('');
 }
 route('/hadith/nawawi', () => flatHadith('data/hadith/nawawi.json', 'الأربعون النووية'));

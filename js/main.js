@@ -37,6 +37,12 @@ route('/', async (view) => {
     </div>
     <div class="h2"><span class="dot"></span>ذكر اليوم</div>
     <div id="daily" class="card" style="font-size:1.05rem;line-height:2">…</div>
+    <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="promptInstall()">
+      <div style="font-size:1.4rem">📲</div>
+      <div style="flex:1"><div style="font-weight:700">ثبّت التطبيق على الموبايل</div>
+        <div style="font-size:.78rem;color:var(--muted)">من Chrome: ⋮ ← «تثبيت التطبيق» — هيبقى زي أي تطبيق على الشاشة</div></div>
+      <div style="color:var(--primary);font-size:1.3rem">‹</div>
+    </div>
     <div class="src-line">بدون إعلانات، بدون تتبع، بدون حسابات. النصوص من مصادرها المذكورة في كل قسم.</div>`;
   const upd = () => {
     const now = new Date();
@@ -67,6 +73,7 @@ route('/more', async (view) => {
       <div class="row-item" onclick="location.hash='#/settings'"><div class="idx">⚙️</div><div class="t">الإعدادات</div></div>
       <div class="row-item" onclick="location.hash='#/offline'"><div class="idx">⬇️</div><div class="t">التحميل للأوفلاين</div></div>
       <div class="row-item" onclick="location.hash='#/about'"><div class="idx">ℹ️</div><div class="t">عن التطبيق والمصادر</div></div>
+      <div class="row-item" onclick="promptInstall()"><div class="idx">📲</div><div class="t">تثبيت التطبيق على الشاشة</div></div>
     </div>
     <div class="card" style="margin-top:14px">
       <div class="kv"><span>الوضع الليلي</span><button class="chip" id="m-theme">${s.theme === 'dark' ? 'شغال' : 'مقفول'}</button></div>

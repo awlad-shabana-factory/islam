@@ -141,6 +141,17 @@ function backBar() {
   return '<div class="back" onclick="history.back()">‹ رجوع</div>';
 }
 
+/* install prompt */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+async function promptInstall() {
+  if (!deferredPrompt) { toast('من قائمة المتصفح ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', 4500); return; }
+  deferredPrompt.prompt();
+  const r = await deferredPrompt.userChoice;
+  if (r.outcome === 'accepted') toast('تم التثبيت ✓');
+  deferredPrompt = null;
+}
+
 /* service worker */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

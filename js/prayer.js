@@ -155,8 +155,8 @@ route('/qibla', async (view) => {
       <div class="compass" id="compass">
         <div class="kaaba">🕋</div>
         <div class="n">N</div>
-        <div class="needle" id="needle"><div class="arrow"></div></div>
-        <div class="deg" id="live">—</div>
+        <div class="needle" id="needle" style="transform:rotate(${qibla}deg)"><div class="arrow"></div></div>
+        <div class="deg" id="live">شمال أعلى الشاشة</div>
       </div>
       <button class="chip" id="enable-compass">فعّل البوصلة</button>
       <div class="src-line">لو البوصلة مش شغالة على موبايلك، استخدم الرقم: لفّ الموبايل لحد ما الشمال يبقى على ${ar(Math.round(qibla))}°. البوصلة المغناطيسية ممكن تحتاج تحريك الموبايل على شكل ٨ مرة.</div>
