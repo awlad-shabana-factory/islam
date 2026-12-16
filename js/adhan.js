@@ -51,7 +51,8 @@ function playAdhan(mode, label) {
   adhanAudio.muted = false;
   const p = adhanAudio.play();
   if (p && p.catch) p.catch(() => {
-    toast('المتصفح منع التشغيل التلقائي — دوس على الشاشة مرة وشغّل تاني', 4000);
+    // المتصفح منع التشغيل التلقائي — نظهر شريط فيه زرار تشغيل بلمسة واحدة
+    showAdhanBar(label || 'الأذان', true);
   });
   adhanPlaying = true;
   showAdhanBar(label || 'الأذان');
@@ -67,12 +68,13 @@ function speakFajrPhrase() {
   } catch (e) {}
 }
 
-function showAdhanBar(label) {
+function showAdhanBar(label, needTap) {
   let b = document.getElementById('adhan-now');
   if (!b) {
     b = el(`<div id="adhan-now" style="position:fixed;left:10px;right:10px;bottom:82px;z-index:55;background:var(--primary);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
       <div style="font-size:1.2rem">🔊</div>
-      <div style="flex:1"><div style="font-weight:700" id="adhan-now-t">الأذان</div><div style="font-size:.75rem;opacity:.9">بيشتغل دلوقتي…</div></div>
+      <div style="flex:1"><div style="font-weight:700" id="adhan-now-t">الأذان</div><div style="font-size:.75rem;opacity:.9">${needTap ? 'المتصفح محتاج لمسة واحدة لتشغيل الصوت' : 'بيشتغل دلوقتي…'}</div></div>
+      ${needTap ? '<button class="chip" style="background:#fff;color:var(--primary);border:0" onclick="adhanAudio.play();this.remove()">▶️ شغّل</button>' : ''}
       <button class="chip" style="background:#fff;color:var(--primary);border:0" onclick="stopAdhan()">إيقاف</button>
     </div>`);
     document.body.appendChild(b);
