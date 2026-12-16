@@ -66,6 +66,12 @@ function drawPrayer(view) {
       <button class="chip" id="btn-city">🏙️ اختار المدينة</button>
       <button class="chip" id="btn-notif">🔔 ${App.settings.notify ? 'التنبيه شغال' : 'شغّل التنبيه'}</button>
     </div>
+    <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="location.hash='#/adhan'">
+      <div style="font-size:1.5rem">🔊</div>
+      <div style="flex:1"><div style="font-weight:700">الأذان</div>
+        <div style="font-size:.78rem;color:var(--muted)">${(App.settings.adhan && App.settings.adhan.on !== false) ? 'شغال' : 'مقفول'} — اختار المؤذن، أذان كامل أو تكبيرات، ولكل صلاة لوحدها</div></div>
+      <div style="color:var(--primary);font-size:1.3rem">‹</div>
+    </div>
     <div class="card" style="margin-top:12px" id="citybox" hidden></div>
     <div class="h2"><span class="dot"></span>طريقة الحساب</div>
     <div class="chips" id="methods">${Object.entries(METHODS).map(([k, v]) => `<button class="chip ${App.settings.method === k ? 'on' : ''}" data-m="${k}">${esc(v)}</button>`).join('')}</div>

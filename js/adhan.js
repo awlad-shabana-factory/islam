@@ -1,0 +1,183 @@
+/* نور — الأذان: تشغيل تلقائي، اختيار المؤذن، تكبيرات، تنبيه قبل الصلاة */
+const ADHAN_VOICES = {
+  v1: { name: 'أذان ١ — تسجيل حر (CC0)', file: 'audio/adhan/adhan-1.mp3' },
+  v2: { name: 'أذان ٢ — تسجيل حر (CC0)', file: 'audio/adhan/adhan-2.mp3' },
+};
+const TAKBIR_FILE = 'audio/adhan/takbir.mp3';
+const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+function adhanCfg() {
+  if (!App.settings.adhan) {
+    App.settings.adhan = { on: true, voice: 'v1', per: { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' }, volume: 0.85, preAlert: false, fajrPhrase: true };
+  }
+  const a = App.settings.adhan;
+  if (!a.per) a.per = { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' };
+  PRAYER_KEYS.forEach(k => { if (!a.per[k]) a.per[k] = 'full'; });
+  return a;
+}
+
+/* ---------- player ---------- */
+const adhanAudio = new Audio();
+adhanAudio.preload = 'auto';
+let adhanPlaying = false;
+
+function adhanUnlock() {
+  // لازم لمسة من المستخدم مرة واحدة عشان المتصفح يسمح بالتشغيل بعد كده
+  try {
+    if (adhanUnlocked) return;
+    adhanAudio.src = ADHAN_VOICES[adhanCfg().voice].file;
+    adhanAudio.muted = true;
+    const p = adhanAudio.play();
+    if (p && p.then) p.then(() => { adhanAudio.pause(); adhanAudio.currentTime = 0; adhanAudio.muted = false; adhanUnlocked = true; }).catch(() => { adhanAudio.muted = false; });
+    else { adhanAudio.muted = false; adhanUnlocked = true; }
+  } catch (e) {}
+}
+let adhanUnlocked = false;
+window.addEventListener('pointerdown', adhanUnlock, { once: false });
+window.addEventListener('touchstart', adhanUnlock, { once: false });
+
+function stopAdhan() {
+  try { adhanAudio.pause(); adhanAudio.currentTime = 0; } catch (e) {}
+  adhanPlaying = false;
+  const b = document.getElementById('adhan-now');
+  if (b) b.remove();
+}
+
+function playAdhan(mode, label) {
+  const cfg = adhanCfg();
+  const src = mode === 'takbir' ? TAKBIR_FILE : (ADHAN_VOICES[cfg.voice] || ADHAN_VOICES.v1).file;
+  adhanAudio.src = src;
+  adhanAudio.volume = Math.max(0, Math.min(1, cfg.volume));
+  adhanAudio.muted = false;
+  const p = adhanAudio.play();
+  if (p && p.catch) p.catch(() => {
+    toast('المتصفح منع التشغيل التلقائي — دوس على الشاشة مرة وشغّل تاني', 4000);
+  });
+  adhanPlaying = true;
+  showAdhanBar(label || 'الأذان');
+  adhanAudio.onended = () => { adhanPlaying = false; const b = document.getElementById('adhan-now'); if (b) b.remove(); if (label === 'الفجر' && adhanCfg().fajrPhrase) speakFajrPhrase(); };
+}
+
+function speakFajrPhrase() {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance('الصلاة خير من النوم، الصلاة خير من النوم');
+    u.lang = 'ar-SA'; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function showAdhanBar(label) {
+  let b = document.getElementById('adhan-now');
+  if (!b) {
+    b = el(`<div id="adhan-now" style="position:fixed;left:10px;right:10px;bottom:82px;z-index:55;background:var(--primary);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)">
+      <div style="font-size:1.2rem">🔊</div>
+      <div style="flex:1"><div style="font-weight:700" id="adhan-now-t">الأذان</div><div style="font-size:.75rem;opacity:.9">بيشتغل دلوقتي…</div></div>
+      <button class="chip" style="background:#fff;color:var(--primary);border:0" onclick="stopAdhan()">إيقاف</button>
+    </div>`);
+    document.body.appendChild(b);
+  }
+  const t = document.getElementById('adhan-now-t');
+  if (t) t.textContent = 'أذان ' + label;
+}
+
+/* ---------- scheduler ---------- */
+let adhanFired = {};
+let adhanPreFired = {};
+
+function adhanTick() {
+  const cfg = adhanCfg();
+  if (!cfg.on) return;
+  let pt;
+  try { pt = prayerTimes(new Date()); } catch (e) { return; }
+  const now = Date.now();
+  PRAYER_KEYS.forEach(k => {
+    const t = pt[k].getTime();
+    const key = todayKey() + ':' + k;
+    const mode = cfg.per[k] || 'full';
+    // التنبيه قبل الأذان بخمس دقايق
+    if (cfg.preAlert && !adhanPreFired[key + ':pre'] && now >= t - 5 * 60000 && now < t - 5 * 60000 + 90000) {
+      adhanPreFired[key + ':pre'] = 1;
+      toast('فاضل ٥ دقايق على ' + PRAYER_NAMES[k], 5000);
+      notify('فاضل ٥ دقايق على ' + PRAYER_NAMES[k], fmtTime(pt[k]));
+    }
+    // وقت الصلاة
+    if (!adhanFired[key] && now >= t && now < t + 90000) {
+      adhanFired[key] = 1;
+      playAdhan(mode, PRAYER_NAMES[k]);
+      notify('حان الآن وقت ' + PRAYER_NAMES[k], mode === 'takbir' ? 'تكبيرات الصلاة' : 'الله أكبر');
+    }
+  });
+}
+
+/* ---------- صفحة الإعدادات ---------- */
+route('/adhan', async (view) => {
+  setTitle('الأذان', 'الصوت وإعداداته');
+  const cfg = adhanCfg();
+  const modeChip = (k, m) => `<button class="chip ${cfg.per[k] === m ? 'on' : ''}" data-p="${k}" data-m="${m}">${m === 'full' ? 'أذان كامل' : 'تكبيرات فقط'}</button>`;
+  view.innerHTML = `${backBar()}
+    <div class="card">
+      <div class="kv"><span>صوت الأذان</span><button class="chip" id="a-on">${cfg.on ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>التنبيه قبل الصلاة بـ٥ دقايق</span><button class="chip" id="a-pre">${cfg.preAlert ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>«الصلاة خير من النوم» في الفجر</span><button class="chip" id="a-fajr">${cfg.fajrPhrase ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>مستوى الصوت</span><input id="a-vol" type="range" min="0" max="100" value="${Math.round(cfg.volume * 100)}" style="width:140px"></div>
+    </div>
+
+    <div class="h2"><span class="dot"></span>صوت الأذان</div>
+    <div class="chips" style="flex-wrap:wrap">
+      ${Object.entries(ADHAN_VOICES).map(([k, v]) => `<button class="chip ${cfg.voice === k ? 'on' : ''}" data-v="${k}">${esc(v.name)}</button>`).join('')}
+    </div>
+
+    <div class="h2"><span class="dot"></span>لكل صلاة</div>
+    <div class="card">
+      ${PRAYER_KEYS.map(k => `<div class="kv"><span>${PRAYER_NAMES[k]}</span><span style="display:flex;gap:6px">${modeChip(k, 'full')}${modeChip(k, 'takbir')}</span></div>`).join('')}
+    </div>
+
+    <div class="h2"><span class="dot"></span>تجربة</div>
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="chip" id="t-full">▶️ جرّب الأذان الكامل</button>
+        <button class="chip" id="t-tak">▶️ جرّب التكبيرات</button>
+        <button class="chip" id="t-auto">⏱️ تجربة تلقائية (بعد ١٠ ثوانٍ)</button>
+        <button class="chip" id="t-stop">⏹️ وقّف</button>
+      </div>
+      <div class="note" id="t-status"></div>
+    </div>
+
+    <div class="src-line">
+      التسجيلات من ويكيميديا كومنز ومتاحة للاستخدام الحر:<br>
+      • أذان ١: «Beautiful adhan» — رفعه Adam-synagda — رخصة CC0 1.0 (ملكية عامة).<br>
+      • أذان ٢: «The Adhan — Muslim Call to Prayer» — رفعه Atcovi — رخصة CC0 1.0.<br>
+      • التكبيرات: مقتطف من تسجيل الأذان الأول (CC0).<br>
+      الملفات اتحوّلت لـ MP3 واتشالت منها السكتات الزايدة، والمحتوى نفسه ما اتغيّرش.
+    </div>
+    <div class="note">التشغيل التلقائي بيشتغل والتطبيق مفتوح أو في الخلفية القريبة. لو التطبيق مقفول تمامًا، الأندرويد بيوقف الصوت — ده قيد المتصفحات، والحل الكامل محتاج إشعار نظام + سيرفر.</div>`;
+
+  $('#a-on', view).addEventListener('click', () => { cfg.on = !cfg.on; saveSettings(); render(); });
+  $('#a-pre', view).addEventListener('click', () => { cfg.preAlert = !cfg.preAlert; saveSettings(); render(); });
+  $('#a-fajr', view).addEventListener('click', () => { cfg.fajrPhrase = !cfg.fajrPhrase; saveSettings(); render(); });
+  $('#a-vol', view).addEventListener('input', e => { cfg.volume = +e.target.value / 100; saveSettings(); adhanAudio.volume = cfg.volume; });
+  view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { cfg.voice = b.dataset.v; saveSettings(); render(); }));
+  view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { cfg.per[b.dataset.p] = b.dataset.m; saveSettings(); render(); }));
+
+  $('#t-full', view).addEventListener('click', () => { playAdhan('full', 'تجربة'); });
+  $('#t-tak', view).addEventListener('click', () => { playAdhan('takbir', 'تجربة'); });
+  $('#t-stop', view).addEventListener('click', () => { stopAdhan(); toast('اتوقف'); });
+  $('#t-auto', view).addEventListener('click', () => {
+    const st = $('#t-status', view);
+    let left = 10;
+    st.textContent = 'التجربة هتبدأ بعد ' + ar(left) + ' ثانية… سيبه في الصفحة دي.';
+    const iv = setInterval(() => {
+      left--;
+      if (left > 0) { st.textContent = 'التجربة هتبدأ بعد ' + ar(left) + ' ثانية…'; return; }
+      clearInterval(iv);
+      st.textContent = 'بنشغّل دلوقتي…';
+      const mode = cfg.per.dhuhr || 'full';
+      playAdhan(mode, 'تجربة تلقائية');
+      st.textContent = 'التجربة اشتغلت — الصوت شغال دلوقتي (لو مش سامع، ارفع صوت الموبايل).';
+    }, 1000);
+  });
+});
+
+/* ---------- تشغيل الفحص الدوري ---------- */
+setInterval(adhanTick, 15000);
