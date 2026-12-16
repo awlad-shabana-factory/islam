@@ -48,10 +48,21 @@ route('/adhkar/:i', async (view, i) => {
   const key = 'nour.dhikr.' + todayKey() + '.' + idx;
   let counts = {};
   try { counts = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+  let audioMap = {};
+  try { audioMap = await getJSON('data/adhkar-audio.json'); } catch (e) {}
+  const aUrl = audioMap[ch.title];
   view.innerHTML = `${backBar()}
+    ${aUrl ? `<div class="card" style="margin-bottom:10px"><div style="font-size:.85rem;color:var(--muted);margin-bottom:6px">🎧 اسمع الباب بصوت الشيخ حمد الدريهم</div>
+      <audio controls preload="none" src="${aUrl}"></audio>
+      <button class="mini" id="dl-ad" style="margin-top:8px">⬇️ نزّله أوفلاين</button></div>` : ''}
     <div class="note">دوس على الزرار كل مرة تقول الذكر. المصدر مكتوب تحت كل ذكر.</div>
     <div id="items"></div>
     <div class="src-line">المصدر: ${esc(d.book)}.</div>`;
+  const dl = $('#dl-ad', view);
+  if (dl) dl.addEventListener('click', async () => {
+    try { const c = await caches.open('nour-audio'); await c.add(aUrl); toast('اتحمل — هيشتغل أوفلاين'); }
+    catch (e) { toast('التحميل فشل'); }
+  });
   const box = $('#items', view);
   box.innerHTML = ch.items.map((it, k) => {
     const need = dhikrCount(it.t);
