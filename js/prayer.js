@@ -138,9 +138,12 @@ function startPrayerTicker(view) {
   view._cleanup2 = () => clearInterval(prayerTicker);
 }
 function notify(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, icon: 'icons/icon.svg', badge: 'icons/icon.svg', dir: 'rtl', lang: 'ar' }));
+      navigator.serviceWorker.ready
+        .then(r => r.showNotification(title, { body, icon: 'icons/icon.svg', badge: 'icons/icon.svg', dir: 'rtl', lang: 'ar' }))
+        .catch(() => {});
     } else if (Notification.permission === 'granted') {
       new Notification(title, { body, icon: 'icons/icon.svg' });
     }
