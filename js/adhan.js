@@ -79,6 +79,7 @@ function stopAdhan() {
 
 function playAdhan(mode, label) {
   const cfg = adhanCfg();
+  if (typeof stopRadio === 'function') { try { stopRadio(true); } catch (e) {} }
   const src = mode === 'takbir' ? TAKBIR_FILE : (ADHAN_VOICES[cfg.voice] || ADHAN_VOICES.alafasy).file;
   adhanAudio.src = src;
   adhanAudio.volume = Math.max(0, Math.min(1, cfg.volume));
