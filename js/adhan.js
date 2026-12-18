@@ -20,6 +20,8 @@ function adhanCfg() {
   PRAYER_KEYS.forEach(k => { if (!a.per[k]) a.per[k] = 'full'; });
   if (!ADHAN_VOICES[a.voice]) a.voice = 'alafasy';
   if (a.keepAlive === undefined) a.keepAlive = true;
+  if (!a.enabled) a.enabled = {};
+  PRAYER_KEYS.forEach(k => { if (a.enabled[k] === undefined) a.enabled[k] = true; });
   return a;
 }
 
@@ -134,6 +136,7 @@ function adhanTick() {
   try { pt = prayerTimes(new Date()); } catch (e) { return; }
   const now = Date.now();
   PRAYER_KEYS.forEach(k => {
+    if (cfg.enabled[k] === false) return;
     const t = pt[k].getTime();
     const key = todayKey() + ':' + k;
     const mode = cfg.per[k] || 'full';
@@ -156,6 +159,7 @@ function adhanTick() {
 route('/adhan', async (view) => {
   setTitle('الأذان', 'الصوت وإعداداته');
   const cfg = adhanCfg();
+  const ptNow = (() => { try { return prayerTimes(new Date()); } catch (e) { return {}; } })();
   const modeChip = (k, m) => `<button class="chip ${cfg.per[k] === m ? 'on' : ''}" data-p="${k}" data-m="${m}">${m === 'full' ? 'أذان كامل' : 'تكبيرات فقط'}</button>`;
   view.innerHTML = `${backBar()}
     <div class="card">
@@ -173,10 +177,21 @@ route('/adhan', async (view) => {
       ${Object.entries(ADHAN_VOICES).map(([k, v]) => `<button class="chip ${cfg.voice === k ? 'on' : ''}" data-v="${k}">${esc(v.name)}</button>`).join('')}
     </div>
 
-    <div class="h2"><span class="dot"></span>لكل صلاة</div>
+    <div class="h2"><span class="dot"></span>كل صلاة لوحدها</div>
     <div class="card">
-      ${PRAYER_KEYS.map(k => `<div class="kv"><span>${PRAYER_NAMES[k]}</span><span style="display:flex;gap:6px">${modeChip(k, 'full')}${modeChip(k, 'takbir')}</span></div>`).join('')}
+      ${PRAYER_KEYS.map(k => {
+        const on = cfg.enabled[k] !== false;
+        return `<div style="padding:10px 0;border-bottom:1px solid var(--line,#eee)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="flex:1"><div style="font-weight:700">${PRAYER_NAMES[k]} <span style="color:var(--muted);font-weight:400">— ${fmtTime(ptNow[k])}</span></div>
+              <div style="font-size:.74rem;color:var(--muted)">${on ? 'هيأذن وقت الصلاة' : 'مش هيأذن خالص في ' + PRAYER_NAMES[k]}</div></div>
+            <button class="chip ${on ? 'on' : ''}" data-e="${k}">${on ? '🔔 بيأذن' : '🔕 مقفول'}</button>
+          </div>
+          ${on ? `<div style="display:flex;gap:6px;margin-top:8px">${modeChip(k, 'full')}${modeChip(k, 'takbir')}</div>` : ''}
+        </div>`;
+      }).join('')}
     </div>
+    <div class="note">اقفل أي صلاة مش عايز فيها أذان — زي الفجر مثلًا لو نايم. الإعداد بيتحفظ على جهازك وبيفضل بعد ما تقفل التطبيق.</div>
 
     <div class="h2"><span class="dot"></span>تجربة</div>
     <div class="card">
@@ -228,6 +243,13 @@ route('/adhan', async (view) => {
   $('#a-vol', view).addEventListener('input', e => { cfg.volume = +e.target.value / 100; saveSettings(); adhanAudio.volume = cfg.volume; });
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { cfg.voice = b.dataset.v; saveSettings(); render(); }));
   view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { cfg.per[b.dataset.p] = b.dataset.m; saveSettings(); render(); }));
+  view.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.e;
+    cfg.enabled[k] = (cfg.enabled[k] === false);
+    saveSettings();
+    toast(cfg.enabled[k] ? 'الأذان شغال في ' + PRAYER_NAMES[k] : 'الأذان مقفول في ' + PRAYER_NAMES[k]);
+    render();
+  }));
 
   const paintState = () => {
     const n = $('#a-state', view);
