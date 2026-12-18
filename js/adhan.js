@@ -106,6 +106,58 @@ function speakFajrPhrase() {
   } catch (e) {}
 }
 
+/* ---------- تصدير مواعيد الأذان لتقويم الموبايل (بيشتغل والتطبيق مقفول) ---------- */
+function icsPad(n) { return String(n).padStart(2, '0'); }
+function icsUTC(d) {
+  return d.getUTCFullYear() + icsPad(d.getUTCMonth() + 1) + icsPad(d.getUTCDate()) + 'T' +
+         icsPad(d.getUTCHours()) + icsPad(d.getUTCMinutes()) + '00Z';
+}
+function buildAdhanICS(days) {
+  const cfg = adhanCfg();
+  const now = new Date();
+  const stamp = icsUTC(now);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nour//Adhan//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+  ];
+  for (let d = 0; d < days; d++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12, 0, 0);
+    let pt;
+    try { pt = prayerTimes(day); } catch (e) { continue; }
+    PRAYER_KEYS.forEach(k => {
+      if (cfg.enabled[k] === false) return;
+      const t = pt[k];
+      if (!t) return;
+      const uid = 'nour-' + day.getFullYear() + icsPad(day.getMonth() + 1) + icsPad(day.getDate()) + '-' + k + '@nour';
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + uid);
+      lines.push('DTSTAMP:' + stamp);
+      lines.push('DTSTART:' + icsUTC(t));
+      lines.push('DTEND:' + icsUTC(new Date(t.getTime() + 5 * 60000)));
+      lines.push('SUMMARY:' + 'أذان ' + PRAYER_NAMES[k] + ' — نور');
+      lines.push('DESCRIPTION:' + 'أذان ' + PRAYER_NAMES[k] + ' حسب مواقيت تطبيق نور.');
+      lines.push('BEGIN:VALARM');
+      lines.push('TRIGGER:PT0S');
+      lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:' + 'حان الآن وقت ' + PRAYER_NAMES[k]);
+      lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    });
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+function downloadICS(days) {
+  const txt = buildAdhanICS(days || 60);
+  const blob = new Blob([txt], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nour-adhan.ics';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
 function showAdhanBar(label, needTap) {
   let b = document.getElementById('adhan-now');
   if (!b) {
@@ -168,11 +220,21 @@ route('/adhan', async (view) => {
       <div class="kv"><span>صوت الأذان</span><button class="chip" id="a-on">${cfg.on ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>التنبيه قبل الصلاة بـ٥ دقايق</span><button class="chip" id="a-pre">${cfg.preAlert ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>«الصلاة خير من النوم» في الفجر</span><button class="chip" id="a-fajr">${cfg.fajrPhrase ? 'شغال' : 'مقفول'}</button></div>
-      <div class="kv"><span>الأذان والتطبيق في الخلفية</span><button class="chip" id="a-keep">${cfg.keepAlive ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>محاولة إبقاء التطبيق صاحي في الخلفية</span><button class="chip" id="a-keep">${cfg.keepAlive ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>إشعار وقت الصلاة</span><button class="chip" id="a-notif">${('Notification' in window && Notification.permission === 'granted') ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>مستوى الصوت</span><input id="a-vol" type="range" min="0" max="100" value="${Math.round(cfg.volume * 100)}" style="width:140px"></div>
     </div>
     <div class="note" id="a-state"></div>
+
+    <div class="h2"><span class="dot"></span>تنبيه والتطبيق مقفول</div>
+    <div class="card">
+      <div style="font-size:.84rem;line-height:1.9">المتصفح على الأندرويد بيوقف التطبيق لما الشاشة تقفل، فمهما عملنا جوه التطبيق الصوت مش هيطلع والتطبيق مقفول. الحل اللي بيشتغل فعلًا: نحط مواعيد الأذان في تقويم الموبايل، والتقويم بينبّهك بصوت في وقته حتى لو التطبيق مقفول خالص.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="chip on" id="a-ics">📅 نزّل مواعيد ٦٠ يوم</button>
+        <button class="chip" id="a-ics30">٣٠ يوم</button>
+      </div>
+      <div class="note">بعد ما ينزل الملف: افتحه وهيضيف المواعيد في تقويم جوجل (أو تقويم سامسونج) مع تنبيه لكل صلاة. الأذان نفسه بيضرب من التطبيق بس وهو مفتوح — التقويم بينبّه بصوت التنبيه بتاع الموبايل.</div>
+    </div>
 
     <div class="h2"><span class="dot"></span>صوت الأذان</div>
     <div class="chips" style="flex-wrap:wrap">
@@ -225,11 +287,13 @@ route('/adhan', async (view) => {
       • التكبيرات: مقتطف من أول أذان العفاسي.<br>
       كل التسجيلات دي تسجيلات متاحة علنًا على النت، بس الحقوق مش موثّقة رسميًا (مفيش رخصة مكتوبة على أي ملف منهم)، وبتستخدم هنا للاستخدام الشخصي. الملفات اتحوّلت MP3 أحادي ٦٤ كيلوبت واتوحّد مستوى صوتها، والمحتوى نفسه ما اتغيّرش.
     </div>
-    <div class="note">إزاي بيشتغل: التطبيق بيحسب المواقيت على جهازك ويستنى وقت الصلاة. عشان يسمّعك الأذان والشاشة مقفولة، لازم يفضل شغال في الخلفية — الخيار اللي فوق بيعمل كده، بس بياكل شوية بطارية زيادة. لو قفلت التطبيق خالص من قائمة التطبيقات (سحب لبره)، الأندرويد بيوقفه ومفيش صوت — ده قيد المتصفحات مش التطبيق، ومحتاج تطبيق أصلي أو سيرفر عشان يتحل.</div>`;
+    <div class="note">الحقيقة بصراحة: التطبيق بيشتغل كموقع/تطبيق ويب، والأندرويد بيجمّد صفحات الويب لما الشاشة تقفل أو التطبيق يروح للخلفية — فمهما عملنا جوه التطبيق، الأذان مش هيضرب والتطبيق مقفول. الأذان بيضرب من التطبيق بس وهو مفتوح قدامك. للحالة التانية استخدم «تنبيه والتطبيق مقفول» فوق (تقويم الموبايل).</div>`;
 
   $('#a-on', view).addEventListener('click', () => { cfg.on = !cfg.on; saveSettings(); render(); });
   $('#a-pre', view).addEventListener('click', () => { cfg.preAlert = !cfg.preAlert; saveSettings(); render(); });
   $('#a-fajr', view).addEventListener('click', () => { cfg.fajrPhrase = !cfg.fajrPhrase; saveSettings(); render(); });
+  $('#a-ics', view).addEventListener('click', () => { downloadICS(60); toast('بنزّل ملف التقويم — افتحه وأضفه'); });
+  $('#a-ics30', view).addEventListener('click', () => { downloadICS(30); toast('بنزّل ملف التقويم — افتحه وأضفه'); });
   $('#a-notif', view).addEventListener('click', async () => {
     if (!('Notification' in window)) { toast('الإشعارات مش مدعومة في المتصفح ده'); return; }
     const p = await Notification.requestPermission();
@@ -262,9 +326,9 @@ route('/adhan', async (view) => {
     const next = nt ? 'الصلاة الجاية: ' + PRAYER_NAMES[nk] + ' — ' + fmtTime(nt) + '.' : '';
     if (!cfg.on) { n.textContent = 'الأذان مقفول من فوق — مفيش صوت هيشتغل.'; return; }
     if (cfg.keepAlive) {
-      n.textContent = next + (keepAliveOn ? ' التطبيق صاحي في الخلفية ✓ — الأذان هيشتغل والشاشة مقفولة، بشرط إن التطبيق ما يتقفلش من قائمة التطبيقات.' : ' دوس على أي حاجة في التطبيق مرة واحدة عشان يشتغل في الخلفية.');
+      n.textContent = next + ' التطبيق بيحاول يفضل صاحي، بس الأندرويد بيوقفه لما الشاشة تقفل — عشان كده استخدم «تنبيه والتطبيق مقفول» تحت.';
     } else {
-      n.textContent = next + ' التشغيل في الخلفية مقفول — الأذان هيشتغل بس والتطبيق مفتوح قدامك.';
+      n.textContent = next + ' الأذان هيشتغل بس والتطبيق مفتوح قدامك.';
     }
   };
   paintState();
