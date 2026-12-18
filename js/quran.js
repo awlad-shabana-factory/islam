@@ -39,8 +39,9 @@ route('/surah/:n', async (view, n, q) => {
   if (!surah) { view.innerHTML = '<div class="empty">السورة مش موجودة</div>'; return; }
   setTitle(surah.name, surah.type + ' — ' + ar(surah.ayat.length) + ' آية');
   const s = App.settings;
-  const rec = RECITERS[s.reciter] || RECITERS.mishary;
-  const audioUrl = rec.url + pad3(num) + '.mp3';
+  if (!RECITERS[s.reciter]) s.reciter = 'alafasy';
+  const rec = RECITERS[s.reciter] || RECITERS.alafasy;
+  const audioUrl = qaUrl(s.reciter, num);
   const focus = q && q.a ? parseInt(q.a, 10) : 0;
 
   view.innerHTML = `${backBar()}
@@ -97,22 +98,40 @@ route('/surah/:n', async (view, n, q) => {
     }
   });
 
+  const setSrc = async (el2) => {
+    const src = await qaSrc(s.reciter, num);
+    el2.src = src;
+    el2.load();
+    const dl = $('#dl-audio', view);
+    if (dl) {
+      const has = await qaHas(s.reciter, num);
+      dl.textContent = has ? '✓ متاحة أوفلاين' : '⬇️ نزّل الصوت';
+      dl.classList.toggle('on', has);
+    }
+  };
+  setSrc($('#qa', view));
   view.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => {
     s.reciter = b.dataset.rec;
     saveSettings();
     view.querySelectorAll('[data-rec]').forEach(x => x.classList.toggle('on', x === b));
-    const a = $('#qa', view); a.src = RECITERS[s.reciter].url + pad3(num) + '.mp3'; a.load();
+    setSrc($('#qa', view));
     toast('القارئ: ' + RECITERS[s.reciter].name);
   }));
 
   $('#dl-audio', view).addEventListener('click', async () => {
-    toast('بنزّل السورة…');
+    const btn = $('#dl-audio', view);
+    if (await qaHas(s.reciter, num)) { toast('السورة متاحة أوفلاين بالفعل'); return; }
+    btn.textContent = '⏳ بنزّل…';
     try {
-      const url = RECITERS[s.reciter].url + pad3(num) + '.mp3';
-      const c = await caches.open('nour-audio');
-      await c.add(url);
+      await qaSaveOne(s.reciter, num);
+      btn.textContent = '✓ متاحة أوفلاين';
+      btn.classList.add('on');
+      await setSrc($('#qa', view));
       toast('السورة اتحملت — هتشتغل أوفلاين');
-    } catch (e) { toast('التحميل فشل، جرّب تاني'); }
+    } catch (e) {
+      btn.textContent = '⬇️ نزّل الصوت';
+      toast('التحميل فشل، جرّب تاني');
+    }
   });
 
   // bookmark

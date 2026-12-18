@@ -73,7 +73,8 @@ route('/more', async (view) => {
     <div class="list">
       <div class="row-item" onclick="location.hash='#/settings'"><div class="idx">⚙️</div><div class="t">الإعدادات</div></div>
       <div class="row-item" onclick="location.hash='#/radio'"><div class="idx">📻</div><div class="t">الراديو — إذاعات قرآن مباشرة</div></div>
-      <div class="row-item" onclick="location.hash='#/offline'"><div class="idx">⬇️</div><div class="t">التحميل للأوفلاين</div></div>
+      <div class="row-item" onclick="location.hash='#/downloads'"><div class="idx">⬇️</div><div class="t">التحميلات — القرآن أوفلاين</div></div>
+      <div class="row-item" onclick="location.hash='#/offline'"><div class="idx">📴</div><div class="t">التحميل للأوفلاين</div></div>
       <div class="row-item" onclick="location.hash='#/about'"><div class="idx">ℹ️</div><div class="t">عن التطبيق والمصادر</div></div>
       <div class="row-item" onclick="promptInstall()"><div class="idx">📲</div><div class="t">تثبيت التطبيق على الشاشة</div></div>
     </div>

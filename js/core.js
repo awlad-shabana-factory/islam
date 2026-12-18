@@ -3,7 +3,7 @@ const App = {
   data: {},           // cached json
   cache: {},          // fetch promise cache
   settings: {
-    theme: 'light', fontSize: 1.6, reciter: 'mishary', method: 'Egyptian',
+    theme: 'light', fontSize: 1.6, reciter: 'alafasy', method: 'Egyptian',
     notify: false, lastSurah: 1, lastAyah: 1, tasbih: 0, tasbihLabel: 'سبحان الله'
   },
   loc: null,          // {lat,lng,city}
@@ -11,12 +11,9 @@ const App = {
 };
 
 const RECITERS = {
-  mishary:  { name: 'مشاري العفاسي',    url: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' },
-  maher:    { name: 'ماهر المعيقلي',    url: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/' },
-  minshawi: { name: 'محمد صديق المنشاوي', url: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/' },
-  yasser:   { name: 'ياسر الدوسري',     url: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/' },
-  saad:     { name: 'سعد الغامدي',      url: 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/' },
-  khalid:   { name: 'خالد الجليل',      url: 'https://cdn.mp3quran.net/audio/khalid-jalil/r1/' },
+  basit:    { name: 'عبد الباسط عبد الصمد', url: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/' },
+  minshawi: { name: 'محمد صديق المنشاوي',   url: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/' },
+  alafasy:  { name: 'مشاري راشد العفاسي',   url: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' },
 };
 
 /* ---------- storage ---------- */

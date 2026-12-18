@@ -1,11 +1,11 @@
 /* نور — service worker */
-const CORE = 'nour-core-v16';
+const CORE = 'nour-core-v17';
 const AUDIO = 'nour-audio';
 const CORE_FILES = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'icons/icon.svg',
   'vendor/adhan.min.js', 'fonts/amiri-400.woff2', 'fonts/amiri-700.woff2',
-  'js/core.js', 'js/quran.js', 'js/adhkar.js', 'js/prayer.js', 'js/library.js', 'js/kids.js', 'js/adhan.js', 'js/radio.js', 'js/search.js', 'js/main.js',
-  'data/quran.json', 'data/meta.json', 'data/adhkar.json', 'data/adhkar-audio.json', 'data/names.json', 'data/duas.json',
+  'js/core.js', 'js/quran.js', 'js/adhkar.js', 'js/prayer.js', 'js/library.js', 'js/kids.js', 'js/adhan.js', 'js/radio.js', 'js/downloads.js', 'js/search.js', 'js/main.js',
+  'data/quran.json', 'data/quran-audio.json', 'data/meta.json', 'data/adhkar.json', 'data/adhkar-audio.json', 'data/names.json', 'data/duas.json',
   'data/hadith/riyad.json', 'data/hadith/nawawi.json', 'data/hadith/qudsi.json',
   'data/kids.json', 'audio/adhan/adhan-alafasy.mp3', 'audio/adhan/takbir.mp3', 'audio/silence.mp3', 'data/fiqh.json', 'data/stories/prophets.json', 'data/stories/sahaba.json', 'data/stories/quran.json',
 ];
