@@ -1,12 +1,26 @@
 /* نور — الراديو: إذاعات قرآن شغالة ٢٤ ساعة */
 
 const RADIO = [
-  { id: 'cairo',   name: 'إذاعة القرآن الكريم — القاهرة', place: 'مصر',        url: 'https://stream.radiojar.com/8s5u5tpdtwzuv' },
-  { id: 'saudi',   name: 'إذاعة القرآن الكريم — السعودية', place: 'السعودية',  url: 'https://stream.radiojar.com/0tpy1h0kxtzuv' },
-  { id: 'makkah',  name: 'إذاعة القرآن الكريم — مكة المكرمة', place: 'السعودية', url: 'https://stream.radiojar.com/4wqre23fytzuv' },
-  { id: 'sharjah', name: 'إذاعة القرآن الكريم — الشارقة', place: 'الإمارات',   url: 'https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio' },
-  { id: 'kuwait',  name: 'راديو القرآن — الكويت', place: 'الكويت',             url: 'https://radio.mp3islam.com/listen/quran_radio/radio.mp3' },
-  { id: 'sanaa',   name: 'إذاعة القرآن الكريم — صنعاء', place: 'اليمن',        url: 'https://halo.streamerr.co/listen/quran_kareem/radio.mp3' },
+  /* قرآن */
+  { id: 'cairo',    g: 'قرآن',   name: 'إذاعة القرآن الكريم — القاهرة',      place: 'مصر',       url: 'https://stream.radiojar.com/8s5u5tpdtwzuv' },
+  { id: 'saudi',    g: 'قرآن',   name: 'إذاعة القرآن الكريم — السعودية',    place: 'السعودية',  url: 'https://stream.radiojar.com/0tpy1h0kxtzuv' },
+  { id: 'haram',    g: 'قرآن',   name: 'إذاعة الحرم المكي',                  place: 'مكة المكرمة', url: 'https://stream.radiojar.com/4wqre23fytzuv' },
+  { id: 'sharjah',  g: 'قرآن',   name: 'إذاعة القرآن الكريم — الشارقة',     place: 'الإمارات',  url: 'https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio' },
+  { id: 'kuwait',   g: 'قرآن',   name: 'راديو القرآن — الكويت',             place: 'الكويت',    url: 'https://radio.mp3islam.com/listen/quran_radio/radio.mp3' },
+  { id: 'sanaa',    g: 'قرآن',   name: 'إذاعة القرآن الكريم — صنعاء',       place: 'اليمن',     url: 'https://halo.streamerr.co/listen/quran_kareem/radio.mp3' },
+  { id: 'baqarah',  g: 'قرآن',   name: 'سورة البقرة — لعدد من القراء',       place: 'متنوعة',    url: 'https://backup.qurango.net/radio/albaqarah' },
+  /* تفسير */
+  { id: 'tafseer',  g: 'تفسير',  name: 'تفسير القرآن الكريم',                place: 'متنوعة',    url: 'https://backup.qurango.net/radio/tafseer' },
+  /* فتاوى */
+  { id: 'uthaymin', g: 'فتاوى',  name: 'فتاوى الشيخ ابن عثيمين',             place: 'السعودية',  url: 'https://serverkw.quran-uni.com:8254/;' },
+  { id: 'sharawi',  g: 'فتاوى',  name: 'تفسير وفتاوى الشيخ الشعراوي',       place: 'مصر',       url: 'https://serverkw.quran-uni.com:8202/;' },
+  /* تلاوات */
+  { id: 'khashi',   g: 'تلاوات', name: 'تلاوات خاشعة',                        place: 'متنوعة',    url: 'https://backup.qurango.net/radio/salma' },
+  { id: 'tarateel', g: 'تلاوات', name: 'تراتيل قصيرة مميزة',                  place: 'متنوعة',    url: 'https://backup.qurango.net/radio/tarateel' },
+  { id: 'sakeenah', g: 'تلاوات', name: 'إذاعة آيات السكينة',                  place: 'متنوعة',    url: 'https://backup.qurango.net/radio/sakeenah' },
+  /* عام */
+  { id: 'mix',      g: 'عام',    name: 'الإذاعة العامة — متنوعة لمختلف القراء', place: 'متنوعة',  url: 'https://backup.qurango.net/radio/mix' },
+  { id: 'sahabah',  g: 'عام',    name: 'صور من حياة الصحابة رضوان الله عليهم', place: 'متنوعة',  url: 'https://backup.qurango.net/radio/sahabah' },
 ];
 
 const radioAudio = new Audio();
@@ -134,13 +148,17 @@ route('/radio', async (view) => {
       <div style="font-size:1.7rem">📻</div>
       <div style="flex:1;font-size:.86rem;line-height:1.8">إذاعات قرآن شغالة ٢٤ ساعة. البث محتاج إنترنت، وبيشتغل والشاشة مقفولة. مفيش إعلانات ولا تتبع.</div>
     </div>
-    <div class="h2"><span class="dot"></span>الإذاعات</div>
-    <div class="list">
-      ${RADIO.map(r => `<div class="row-item" style="display:flex;align-items:center;gap:10px">
-        <div style="flex:1;min-width:0"><div class="t">${esc(r.name)}</div><div style="font-size:.74rem;color:var(--muted)">${esc(r.place)}</div></div>
-        <button class="chip" data-r="${r.id}">▶️ تشغيل</button>
-      </div>`).join('')}
-    </div>
+    ${['قرآن', 'تفسير', 'فتاوى', 'تلاوات', 'عام'].map(g => {
+      const list = RADIO.filter(r => r.g === g);
+      if (!list.length) return '';
+      return `<div class="h2"><span class="dot"></span>${g}</div>
+      <div class="list">
+        ${list.map(r => `<div class="row-item" style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1;min-width:0"><div class="t">${esc(r.name)}</div><div style="font-size:.74rem;color:var(--muted)">${esc(r.place)}</div></div>
+          <button class="chip" data-r="${r.id}">▶️ تشغيل</button>
+        </div>`).join('')}
+      </div>`;
+    }).join('')}
     <div class="note">لو إذاعة وقفت أو الشبكة قطعت، التطبيق بيقول «مش متاحة دلوقتي» وبيسيبك تختار غيرها. البث من سيرفرات الإذاعات نفسها، والتطبيق مجرد مشغّل.</div>`;
 
   view.querySelectorAll('[data-r]').forEach(b => {
