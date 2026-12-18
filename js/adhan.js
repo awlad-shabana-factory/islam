@@ -163,6 +163,7 @@ route('/adhan', async (view) => {
       <div class="kv"><span>التنبيه قبل الصلاة بـ٥ دقايق</span><button class="chip" id="a-pre">${cfg.preAlert ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>«الصلاة خير من النوم» في الفجر</span><button class="chip" id="a-fajr">${cfg.fajrPhrase ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>الأذان والتطبيق في الخلفية</span><button class="chip" id="a-keep">${cfg.keepAlive ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>إشعار وقت الصلاة</span><button class="chip" id="a-notif">${('Notification' in window && Notification.permission === 'granted') ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>مستوى الصوت</span><input id="a-vol" type="range" min="0" max="100" value="${Math.round(cfg.volume * 100)}" style="width:140px"></div>
     </div>
     <div class="note" id="a-state"></div>
@@ -212,6 +213,13 @@ route('/adhan', async (view) => {
   $('#a-on', view).addEventListener('click', () => { cfg.on = !cfg.on; saveSettings(); render(); });
   $('#a-pre', view).addEventListener('click', () => { cfg.preAlert = !cfg.preAlert; saveSettings(); render(); });
   $('#a-fajr', view).addEventListener('click', () => { cfg.fajrPhrase = !cfg.fajrPhrase; saveSettings(); render(); });
+  $('#a-notif', view).addEventListener('click', async () => {
+    if (!('Notification' in window)) { toast('الإشعارات مش مدعومة في المتصفح ده'); return; }
+    const p = await Notification.requestPermission();
+    if (p === 'granted') { App.settings.notify = true; saveSettings(); toast('الإشعارات شغالة — هيجيلك إشعار وقت كل صلاة'); }
+    else toast('الإذن مرفوض من المتصفح');
+    render();
+  });
   $('#a-keep', view).addEventListener('click', () => {
     cfg.keepAlive = !cfg.keepAlive; saveSettings();
     if (cfg.keepAlive) startKeepAlive(); else stopKeepAlive();
