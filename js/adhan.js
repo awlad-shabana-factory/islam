@@ -13,12 +13,13 @@ const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function adhanCfg() {
   if (!App.settings.adhan) {
-    App.settings.adhan = { on: true, voice: 'alafasy', per: { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' }, volume: 0.85, preAlert: false, fajrPhrase: true };
+    App.settings.adhan = { on: true, voice: 'alafasy', per: { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' }, volume: 0.85, preAlert: false, fajrPhrase: true, keepAlive: true };
   }
   const a = App.settings.adhan;
   if (!a.per) a.per = { fajr: 'full', dhuhr: 'full', asr: 'full', maghrib: 'full', isha: 'full' };
   PRAYER_KEYS.forEach(k => { if (!a.per[k]) a.per[k] = 'full'; });
   if (!ADHAN_VOICES[a.voice]) a.voice = 'alafasy';
+  if (a.keepAlive === undefined) a.keepAlive = true;
   return a;
 }
 
@@ -37,8 +38,33 @@ function adhanUnlock() {
     if (p && p.then) p.then(() => { adhanAudio.pause(); adhanAudio.currentTime = 0; adhanAudio.muted = false; adhanUnlocked = true; }).catch(() => { adhanAudio.muted = false; });
     else { adhanAudio.muted = false; adhanUnlocked = true; }
   } catch (e) {}
+  startKeepAlive();
 }
 let adhanUnlocked = false;
+
+/* ---------- إبقاء الصفحة صاحية في الخلفية (عشان الأذان يشتغل والشاشة مقفولة) ---------- */
+const keepAliveAudio = new Audio('audio/silence.mp3');
+keepAliveAudio.loop = true;
+keepAliveAudio.volume = 0.02;
+let keepAliveOn = false;
+function startKeepAlive() {
+  const cfg = adhanCfg();
+  if (!cfg.on || !cfg.keepAlive) return;
+  if (keepAliveOn) return;
+  const p = keepAliveAudio.play();
+  if (!p || !p.then) { keepAliveOn = true; return; }
+  p.then(() => {
+    keepAliveOn = true;
+    try {
+      if ('mediaSession' in navigator && window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: 'نور — الأذان شغال في الخلفية', artist: 'سيب التطبيق شغال عشان تسمع الأذان', album: 'نور' });
+        navigator.mediaSession.setActionHandler('pause', () => {});
+      }
+    } catch (e) {}
+  }).catch(() => {});
+}
+function stopKeepAlive() { try { keepAliveAudio.pause(); } catch (e) {} keepAliveOn = false; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) startKeepAlive(); });
 window.addEventListener('pointerdown', adhanUnlock, { once: false });
 window.addEventListener('touchstart', adhanUnlock, { once: false });
 
@@ -92,8 +118,14 @@ function showAdhanBar(label, needTap) {
 }
 
 /* ---------- scheduler ---------- */
-let adhanFired = {};
+let adhanFired = (() => { try { return JSON.parse(localStorage.getItem('nour.adhanFired') || '{}'); } catch (e) { return {}; } })();
 let adhanPreFired = {};
+function markAdhanFired(key) {
+  adhanFired[key] = Date.now();
+  const day = todayKey() + ':';
+  Object.keys(adhanFired).forEach(k => { if (!k.startsWith(day)) delete adhanFired[k]; });
+  try { localStorage.setItem('nour.adhanFired', JSON.stringify(adhanFired)); } catch (e) {}
+}
 
 function adhanTick() {
   const cfg = adhanCfg();
@@ -106,14 +138,14 @@ function adhanTick() {
     const key = todayKey() + ':' + k;
     const mode = cfg.per[k] || 'full';
     // التنبيه قبل الأذان بخمس دقايق
-    if (cfg.preAlert && !adhanPreFired[key + ':pre'] && now >= t - 5 * 60000 && now < t - 5 * 60000 + 90000) {
+    if (cfg.preAlert && !adhanPreFired[key + ':pre'] && now >= t - 5 * 60000 && now < t - 5 * 60000 + 120000) {
       adhanPreFired[key + ':pre'] = 1;
       toast('فاضل ٥ دقايق على ' + PRAYER_NAMES[k], 5000);
       notify('فاضل ٥ دقايق على ' + PRAYER_NAMES[k], fmtTime(pt[k]));
     }
     // وقت الصلاة
-    if (!adhanFired[key] && now >= t && now < t + 90000) {
-      adhanFired[key] = 1;
+    if (!adhanFired[key] && now >= t && now < t + 120000) {
+      markAdhanFired(key);
       playAdhan(mode, PRAYER_NAMES[k]);
       notify('حان الآن وقت ' + PRAYER_NAMES[k], mode === 'takbir' ? 'تكبيرات الصلاة' : 'الله أكبر');
     }
@@ -130,8 +162,10 @@ route('/adhan', async (view) => {
       <div class="kv"><span>صوت الأذان</span><button class="chip" id="a-on">${cfg.on ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>التنبيه قبل الصلاة بـ٥ دقايق</span><button class="chip" id="a-pre">${cfg.preAlert ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>«الصلاة خير من النوم» في الفجر</span><button class="chip" id="a-fajr">${cfg.fajrPhrase ? 'شغال' : 'مقفول'}</button></div>
+      <div class="kv"><span>الأذان والتطبيق في الخلفية</span><button class="chip" id="a-keep">${cfg.keepAlive ? 'شغال' : 'مقفول'}</button></div>
       <div class="kv"><span>مستوى الصوت</span><input id="a-vol" type="range" min="0" max="100" value="${Math.round(cfg.volume * 100)}" style="width:140px"></div>
     </div>
+    <div class="note" id="a-state"></div>
 
     <div class="h2"><span class="dot"></span>صوت الأذان</div>
     <div class="chips" style="flex-wrap:wrap">
@@ -173,15 +207,36 @@ route('/adhan', async (view) => {
       • التكبيرات: مقتطف من أول أذان العفاسي.<br>
       كل التسجيلات دي تسجيلات متاحة علنًا على النت، بس الحقوق مش موثّقة رسميًا (مفيش رخصة مكتوبة على أي ملف منهم)، وبتستخدم هنا للاستخدام الشخصي. الملفات اتحوّلت MP3 أحادي ٦٤ كيلوبت واتوحّد مستوى صوتها، والمحتوى نفسه ما اتغيّرش.
     </div>
-    <div class="note">التشغيل التلقائي بيشتغل والتطبيق مفتوح أو في الخلفية القريبة. لو التطبيق مقفول تمامًا، الأندرويد بيوقف الصوت — ده قيد المتصفحات، والحل الكامل محتاج إشعار نظام + سيرفر.</div>`;
+    <div class="note">إزاي بيشتغل: التطبيق بيحسب المواقيت على جهازك ويستنى وقت الصلاة. عشان يسمّعك الأذان والشاشة مقفولة، لازم يفضل شغال في الخلفية — الخيار اللي فوق بيعمل كده، بس بياكل شوية بطارية زيادة. لو قفلت التطبيق خالص من قائمة التطبيقات (سحب لبره)، الأندرويد بيوقفه ومفيش صوت — ده قيد المتصفحات مش التطبيق، ومحتاج تطبيق أصلي أو سيرفر عشان يتحل.</div>`;
 
   $('#a-on', view).addEventListener('click', () => { cfg.on = !cfg.on; saveSettings(); render(); });
   $('#a-pre', view).addEventListener('click', () => { cfg.preAlert = !cfg.preAlert; saveSettings(); render(); });
   $('#a-fajr', view).addEventListener('click', () => { cfg.fajrPhrase = !cfg.fajrPhrase; saveSettings(); render(); });
+  $('#a-keep', view).addEventListener('click', () => {
+    cfg.keepAlive = !cfg.keepAlive; saveSettings();
+    if (cfg.keepAlive) startKeepAlive(); else stopKeepAlive();
+    render();
+  });
   $('#a-vol', view).addEventListener('input', e => { cfg.volume = +e.target.value / 100; saveSettings(); adhanAudio.volume = cfg.volume; });
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { cfg.voice = b.dataset.v; saveSettings(); render(); }));
   view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { cfg.per[b.dataset.p] = b.dataset.m; saveSettings(); render(); }));
 
+  const paintState = () => {
+    const n = $('#a-state', view);
+    if (!n) return;
+    const pt = prayerTimes(new Date());
+    const nk = pt.nextPrayer();
+    const nt = nk && nk !== 'none' ? pt.timeForPrayer(nk) : null;
+    const next = nt ? 'الصلاة الجاية: ' + PRAYER_NAMES[nk] + ' — ' + fmtTime(nt) + '.' : '';
+    if (!cfg.on) { n.textContent = 'الأذان مقفول من فوق — مفيش صوت هيشتغل.'; return; }
+    if (cfg.keepAlive) {
+      n.textContent = next + (keepAliveOn ? ' التطبيق صاحي في الخلفية ✓ — الأذان هيشتغل والشاشة مقفولة، بشرط إن التطبيق ما يتقفلش من قائمة التطبيقات.' : ' دوس على أي حاجة في التطبيق مرة واحدة عشان يشتغل في الخلفية.');
+    } else {
+      n.textContent = next + ' التشغيل في الخلفية مقفول — الأذان هيشتغل بس والتطبيق مفتوح قدامك.';
+    }
+  };
+  paintState();
+  setTimeout(paintState, 1200);
   $('#t-full', view).addEventListener('click', () => { playAdhan('full', 'تجربة'); });
   $('#t-tak', view).addEventListener('click', () => { playAdhan('takbir', 'تجربة'); });
   $('#t-stop', view).addEventListener('click', () => { stopAdhan(); toast('اتوقف'); });
